@@ -1413,6 +1413,35 @@ class AutoDateLocator(DateLocator):
                     elif interval == 7:
                         byranges[i] = [1, 8, 15, 22]
 
+                if i == WEEKLY:
+                    # Set a range of days anchored on the 1rst of the month
+                    year, month = dmin.year, dmin.month
+                    # Calculate the number of days in the current month
+                    if month == 12:
+                        next_first = datetime.date(year + 1, 1, 1)
+                    else:
+                        next_first = datetime.date(year, month + 1, 1)
+                    this_first = datetime.date(year, month, 1)
+
+                    n_days_in_month = (next_first - this_first).days
+                    is_passing_month = (dmin.day > dmax.day)
+                    # Anchor the ticks to the first day of month
+                    anchor_day = n_days_in_month + 1
+
+                    days_to_first_day = dmin.day
+                    if is_passing_month:
+                        days_to_first_day -= anchor_day
+
+                    # Set the range
+                    byranges[i] = [
+                        (n_days_in_month + i * interval) % n_days_in_month + 1
+                        for i in range(
+                            # Get interval sizes to ensure 0 passes on the first day
+                            days_to_first_day // interval,
+                            dmax.day // interval + 1
+                        )
+                    ]
+
                 interval = 1
             else:
                 byranges[i] = self._byranges[i]
